@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101522">
+  <title>MEGA AI - Personal Assistant</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #101522;
+      color: white;
+    }
+
+    header {
+      padding: 18px;
+      text-align: center;
+      background: #192438;
+    }
+
+    header h2 {
+      margin: 0;
+      color: #53d8ff;
+    }
+
+    #chat {
+      height: calc(100dvh - 145px);
+      overflow-y: auto;
+      padding: 15px;
+    }
+
+    .message {
+      padding: 12px 15px;
+      margin: 12px 0;
+      border-radius: 14px;
+      max-width: 85%;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .user {
+      background: #176b87;
+      margin-left: auto;
+    }
+
+    .bot {
+      background: #263247;
+      margin-right: auto;
+    }
+
+    #input-area {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      display: flex;
+      gap: 8px;
+      padding: 12px;
+      background: #192438;
+    }
+
+    input {
+      flex: 1;
+      min-width: 0;
+      padding: 14px;
+      border-radius: 25px;
+      background: #101522;
+      color: white;
+      border: 1px solid #46546b;
+      font-size: 16px;
+    }
+
+    button {
+      padding: 12px 16px;
+      border: none;
+      border-radius: 25px;
+      background: #12b8db;
+      font-weight: bold;
+    }
+
+    button:disabled { opacity: 0.5; }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h2>🤖 MEGA AI</h2>
+    <small>Your Personal AI Assistant</small>
+  </header>
+
+  <div id="chat">
+    <div class="message bot">
+      আসসালামু আলাইকুম! আমি MEGA AI।
+      আজ তোমাকে কীভাবে সাহায্য করতে পারি?
+    </div>
+  </div>
+
+  <div id="input-area">
+    <input id="userInput" placeholder="এখানে মেসেজ লেখো..." autocomplete="off">
+    <button id="sendBtn" onclick="sendMessage()">Send</button>
+    <button id="micBtn" onclick="startListening()">🎙️</button>
+  </div>
+
+  <script>
+    const input = document.getElementById("userInput");
+    const chat = document.getElementById("chat");
+    const sendBtn = document.getElementById("sendBtn");
+
+    function addMessage(text, type) {
+      const div = document.createElement("div");
+      div.className = "message " + type;
+      div.textContent = text;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+      return div;
+    }
+
+    async function sendMessage() {
+      const message = input.value.trim();
+
+      if (!message || sendBtn.disabled) return;
+
+      addMessage(message, "user");
+      input.value = "";
+      sendBtn.disabled = true;
+
+      const loading = addMessage("MEGA AI ভাবছে...", "bot");
+
+      try {
+        const response = await fetch("/.netlify/functions/chat", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ message })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+          throw new Error(result.error || "সার্ভারে সমস্যা হয়েছে।");
+        }
+
+        loading.textContent = result.answer;
+
+      } catch (error) {
+        loading.textContent = "সমস্যা হয়েছে: " + error.message;
+      } finally {
+        sendBtn.disabled = false;
+        input.focus();
+      }
+    }
+
+    input.addEventListener("keydown", function(event) {
+      if (event.key === "Enter") sendMessage();
+    });
+
+    function startListening() {
+      const SpeechRecognition =
+        window.SpeechRecognition ||
+        window.webkitSpeechRecognition;
+
+      if (!SpeechRecognition) {
+        alert("তোমার Browser Voice Recognition support করছে না।");
+        return;
+      }
+
+      const recognition = new SpeechRecognition();
+      recognition.lang = "bn-BD";
+      recognition.continuous = false;
+
+      recognition.onstart = function() {
+        document.getElementById("micBtn").innerText = "🔴";
+      };
+
+      recognition.onresult = function(event) {
+        input.value = event.results[0][0].transcript;
+      };
+
+      recognition.onerror = function(event) {
+        alert("Voice Error: " + event.error);
+      };
+
+      recognition.onend = function() {
+        document.getElementById("micBtn").innerText = "🎙️";
+      };
+
+      recognition.start();
+    }
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function() {
+        navigator.serviceWorker.register("/sw.js");
+      });
+    }
+  </script>
+</body>
+</html>
