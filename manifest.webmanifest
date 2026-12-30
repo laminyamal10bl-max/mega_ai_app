@@ -1,0 +1,11 @@
+{
+  "name": "MEGA AI - Personal Assistant",
+  "short_name": "MEGA AI",
+  "description": "Your Personal AI Assistant",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#101522",
+  "theme_color": "#192438"
+}
